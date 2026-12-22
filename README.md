@@ -111,7 +111,7 @@ The workbook rule is used: `"Next <weekday>"` means the first such weekday after
 
 Streamlit Community Cloud can run the app, but SQLite storage is local to the container and may be lost or reset during app redeployment/restart. Use external persistent storage for production.
 
-## Known limitations
+#DEPLOY WITH STREAMLIT LINK:https://voicefirst-field-sales-and-support-logger-nwfxaoepqd39o7kuth5j.streamlit.app/
 
 - Transcription quality depends on the selected provider and audio clarity.
 - M4A support depends on the API and browser.
