@@ -1,123 +1,121 @@
-# Voice_First-Field-Sales-and-Support-Logger
+# VoiceSales Logger
 
-VoiceSales Logger is a Python-powered web application designed to simplify field sales operations. It brings voice logs, customer records, visit history, and activity tracking together in one interactive workspace.
+A voice-first field sales and support visit logger built with Streamlit and Groq.
 
-## ✨ Key Features
+## Problem statement
 
-- 🎙️ **Voice Logging** — Capture sales visit information through voice logs.
-- 📊 **Interactive Dashboard** — View sales activity and visit summaries.
-- 👥 **Customer Directory** — Manage customer information centrally.
-- 📅 **Visit History** — Review previous customer visits.
-- 🔍 **Fuzzy Matching** — Identify similar customer names.
-- ✅ **Data Validation** — Validate structured records using Pydantic.
-- 📋 **Audit History** — Review recorded changes and business activities.
-- 📥 **CSV Export** — Download audit reports for further analysis.
+Field salespeople lose time taking handwritten notes and may miss requirements or follow-up dates. VoiceSales Logger converts a debrief into editable visit records, matches customers against the supplied master data, and stores the results in SQLite.
 
-## 🛠️ Tech Stack
+## Features
 
-| Technology | Purpose |
-|---|---|
-| Python | Core application logic |
-| Streamlit | Interactive web interface |
-| Pydantic | Data modeling and validation |
-| RapidFuzz | Approximate customer name matching |
-| SQLite | Persistent audit storage |
-| Pandas | Data processing and reporting |
-| CSS | Custom interface styling |
+- Browser microphone recording and WAV/MP3/M4A upload
+- Audio source tracking so a previous upload cannot replace a newer microphone recording
+- Groq Whisper transcription directly from audio, followed by Groq multilingual structured extraction
+- Spoken-language selection for English, Hindi, Telugu, Tamil, Kannada, Malayalam, Bengali, Marathi, Gujarati, and Urdu, with automatic detection available
+- Multiple-customer extraction and correction-aware prompts
+- RapidFuzz client matching
+- Relative follow-up date resolution
+- Editable WhatsApp/email-style follow-up drafts
+- Persistent visit history and dashboard
+- Separate SQLite audit history for voice-log and visit changes
+- Customer directory
+- API-free demo mode
 
-## 🏗️ System Architecture
+The **Process Audio** button always processes the selected microphone recording or uploaded file. **Load demo example** is a separate action and displays sample visits without processing audio.
 
-```mermaid
-flowchart TD
-    A["🎙️ Sales Representative"] --> B["📱 Streamlit Interface"]
+On **New Voice Log**, choose the recording's spoken language or leave it on
+**Auto-detect**. Choose the preferred output language separately for extracted
+visit notes and follow-up drafts.
 
-    B --> C["🎤 Voice Log"]
-    B --> D["👥 Customer Directory"]
-    B --> E["📅 Visit History"]
-    B --> F["📊 Dashboard"]
-
-    C --> G["✅ Pydantic Validation"]
-    G --> H["🔍 RapidFuzz Matching"]
-    H --> I["💾 Business Records"]
-    D --> I
-    I --> E
-    I --> J["📋 Audit Logger"]
-    J --> K[("SQLite Audit Database")]
-    K --> L["📈 Audit Reports"]
-    I --> F
-```
-
-## 🔄 How It Works
-
-1. A sales representative enters a voice log.
-2. Pydantic validates the structured visit information.
-3. RapidFuzz helps identify matching customer names.
-4. Visit information is saved for future reference.
-5. Audit logging records configured business changes.
-6. Users review activity through dashboards and reports.
-
-## 📂 Project Structure
+## Architecture
 
 ```text
-VoiceSales-Logger/
-│
-├── app.py
-├── audit.py
-├── audit.db
-│
-├── assets/
-│   └── styles.css
-│
-├── pages/
-│   ├── 1_Dashboard.py
-│   ├── 2_New_Voice_Log.py
-│   ├── 3_Visit_History.py
-│   └── 4_Customer_Directory.py
-│
-├── .streamlit/
-│   └── config.toml
-│
-└── README.md
+Streamlit UI -> Audio/Extraction services -> Groq API
+                    |                         |
+                    +-> Pydantic models       +-> JSON extraction
+                    +-> RapidFuzz matching
+                                        +-> Date/message services
+                                        +-> SQLite visit and audit databases
 ```
 
-## 🚀 Getting Started
+## Project structure
 
-### 1. Clone the repository
-
-```bash
-git clone <repository-url>
-cd VoiceSales-Logger
+```text
+app.py
+pages/
+services/
+models/
+data/
+assets/
+tests/
+.streamlit/
 ```
 
-### 2. Install dependencies
+## Setup on Windows PowerShell
 
-```bash
-pip install streamlit pandas pydantic rapidfuzz
+```powershell
+cd "C:\Users\thota\OneDrive\Desktop\Voice ai"
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
 ```
 
-### 3. Run the application
+## Configure Groq
 
-```bash
+Add your Groq API key locally to `.streamlit/secrets.toml`:
+
+```toml
+GROQ_API_KEY = "your-key"
+GROQ_TRANSCRIPTION_MODEL = "whisper-large-v3-turbo"
+GROQ_EXTRACTION_MODEL = "openai/gpt-oss-20b"
+```
+
+Or set `GROQ_API_KEY` in the environment. The app reads the key from Streamlit
+secrets or environment variables. Never commit real API keys;
+`.streamlit/secrets.toml` is gitignored.
+
+Groq 429 errors mean the account quota or rate limit was reached. The transcript
+is retained so extraction can be retried after the limit resets or is increased
+in the [Groq console](https://console.groq.com/settings/limits).
+
+## Run
+
+```powershell
 streamlit run app.py
 ```
 
-## 💡 What Makes It Interesting?
+Use the sidebar to open Dashboard, New Voice Log, Visit History, or Customer Directory.
 
-**Smart customer matching**  
-RapidFuzz helps identify similar customer names, reducing the chance of duplicate records.
+## Demo
 
-**Structured data**  
-Pydantic helps keep customer and visit information consistent.
+Open **New Voice Log** and select **Load demo example**. Demo records are separate from microphone and uploaded audio processing.
 
-**Modular architecture**  
-Separate pages make the application easier to maintain and extend.
+## Tests
 
-**Activity visibility**  
-The audit module provides a searchable history of recorded business changes.
+```powershell
+pytest -q
+```
 
-## 🎯 Project Objective
+The tests use temporary databases and mock the Groq client; no API key is required.
 
-To help field sales teams spend less time maintaining records and more time engaging with customers.
+## Date interpretation
 
----
+The workbook rule is used: `"Next <weekday>"` means the first such weekday after the reference date. If today is Tuesday, 22 December 2026, next Tuesday is 29 December 2026.
 
+## Master data
+
+`data/clients.csv` contains all 28 fictional customer records from the supplied workbook. The workbook's T2 product list is also included in `data/products.csv`.
+
+## Deployment and storage
+
+Streamlit Community Cloud can run the app, but SQLite storage is local to the container and may be lost or reset during app redeployment/restart. Use external persistent storage for production.
+
+## Known limitations
+
+- Transcription quality depends on the selected provider and audio clarity.
+- M4A support depends on the API and browser.
+- Demo mode is separate from real audio processing.
+- No WhatsApp or email is sent automatically.
+- No login or CRM integration.
+- Original audio is processed in memory and is not saved; transcripts and visit fields are stored in SQLite.
